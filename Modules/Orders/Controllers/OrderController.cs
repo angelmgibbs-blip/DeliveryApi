@@ -28,4 +28,18 @@ public class OrderController(IOrderService service) : ControllerBase
         var created = await service.CreateAsync(dto);
         return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
     }
+
+    [HttpPatch("{id:int}")]
+    public async Task<ActionResult<OrderResponseDto>> Patch(int id, [FromBody] OrderPatchDto dto)
+    {
+        var updated = await service.PatchAsync(id, dto);
+        return Ok(updated);
+    }
+
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id)
+    {
+        await service.DeleteAsync(id);
+        return NoContent();
+    }
 }

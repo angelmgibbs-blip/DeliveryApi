@@ -25,6 +25,12 @@ public class OrderRepository(AppDbContext context) : IOrderRepository
         return order;
     }
 
+    public async Task DeleteAsync(Order order)
+    {
+        context.Orders.Remove(order);
+        await context.SaveChangesAsync();
+    }
+
     public async Task SaveChangesAsync()
     {
         await context.SaveChangesAsync();

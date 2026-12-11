@@ -1,5 +1,6 @@
 using DeliveryApi.Data;
 using DeliveryApi.Exceptions;
+using DeliveryApi.Modules.Customers;
 using DeliveryApi.Modules.Orders;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,6 +15,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 });
 
 builder.Services.AddOrderModule();
+builder.Services.AddCustomerModule();
 
 builder.Services.AddControllers();
 

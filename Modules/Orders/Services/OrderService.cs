@@ -35,6 +35,43 @@ public class OrderService(IOrderRepository repository) : IOrderService
         return MapToResponse(created);
     }
 
+    public async Task<OrderResponseDto> PatchAsync(int id, OrderPatchDto dto)
+    {
+        var order = await repository.GetByIdAsync(id)
+            ?? throw new NotFoundException($"Order with id {id} was not found.");
+
+        if (dto.CustomerName is not null)
+        {
+            order.CustomerName = dto.CustomerName.Trim();
+        }
+
+        if (dto.DeliveryAddress is not null)
+        {
+            order.DeliveryAddress = dto.DeliveryAddress.Trim();
+        }
+
+        if (dto.Status is not null)
+        {
+            order.Status = dto.Status.Trim();
+        }
+
+        if (dto.TotalAmount is not null)
+        {
+            order.TotalAmount = dto.TotalAmount.Value;
+        }
+
+        await repository.SaveChangesAsync();
+        return MapToResponse(order);
+    }
+
+    public async Task DeleteAsync(int id)
+    {
+        var order = await repository.GetByIdAsync(id)
+            ?? throw new NotFoundException($"Order with id {id} was not found.");
+
+        await repository.DeleteAsync(order);
+    }
+
     private static OrderResponseDto MapToResponse(Order order) => new()
     {
         Id = order.Id,
