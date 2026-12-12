@@ -23,16 +23,22 @@ public class OrderService(IOrderRepository repository) : IOrderService
 
     public async Task<OrderResponseDto> CreateAsync(OrderCreateDto dto)
     {
+        var exists = await repository.CustomerExistsAsync(dto.CustomerId);
+        if (!exists)
+        {
+            throw new NotFoundException($"Customer with id {dto.CustomerId} was not found.");
+        }
+
         var order = new Order
         {
-            CustomerName = dto.CustomerName.Trim(),
-            DeliveryAddress = dto.DeliveryAddress.Trim(),
+            CustomerId = dto.CustomerId,
             Status = "Pending",
             TotalAmount = dto.TotalAmount
         };
 
         var created = await repository.AddAsync(order);
-        return MapToResponse(created);
+        var loaded = await repository.GetByIdAsync(created.Id) ?? created;
+        return MapToResponse(loaded);
     }
 
     public async Task<OrderResponseDto> PatchAsync(int id, OrderPatchDto dto)
@@ -40,14 +46,14 @@ public class OrderService(IOrderRepository repository) : IOrderService
         var order = await repository.GetByIdAsync(id)
             ?? throw new NotFoundException($"Order with id {id} was not found.");
 
-        if (dto.CustomerName is not null)
+        if (dto.CustomerId is not null)
         {
-            order.CustomerName = dto.CustomerName.Trim();
-        }
-
-        if (dto.DeliveryAddress is not null)
-        {
-            order.DeliveryAddress = dto.DeliveryAddress.Trim();
+            var exists = await repository.CustomerExistsAsync(dto.CustomerId.Value);
+            if (!exists)
+            {
+                throw new NotFoundException($"Customer with id {dto.CustomerId.Value} was not found.");
+            }
+            order.CustomerId = dto.CustomerId.Value;
         }
 
         if (dto.Status is not null)
@@ -61,7 +67,8 @@ public class OrderService(IOrderRepository repository) : IOrderService
         }
 
         await repository.SaveChangesAsync();
-        return MapToResponse(order);
+        var updated = await repository.GetByIdAsync(order.Id) ?? order;
+        return MapToResponse(updated);
     }
 
     public async Task DeleteAsync(int id)
@@ -75,8 +82,9 @@ public class OrderService(IOrderRepository repository) : IOrderService
     private static OrderResponseDto MapToResponse(Order order) => new()
     {
         Id = order.Id,
-        CustomerName = order.CustomerName,
-        DeliveryAddress = order.DeliveryAddress,
+        CustomerId = order.CustomerId,
+        CustomerName = order.Customer?.Name ?? string.Empty,
+        DeliveryAddress = order.Customer?.Address ?? string.Empty,
         Status = order.Status,
         TotalAmount = order.TotalAmount
     };

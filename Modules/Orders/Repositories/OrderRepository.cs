@@ -10,12 +10,20 @@ public class OrderRepository(AppDbContext context) : IOrderRepository
     {
         return await context.Orders
             .AsNoTracking()
+            .Include(o => o.Customer)
             .ToListAsync();
     }
 
     public async Task<Order?> GetByIdAsync(int id)
     {
-        return await context.Orders.FindAsync(id);
+        return await context.Orders
+            .Include(o => o.Customer)
+            .FirstOrDefaultAsync(o => o.Id == id);
+    }
+
+    public async Task<bool> CustomerExistsAsync(int customerId)
+    {
+        return await context.Customers.AnyAsync(c => c.Id == customerId);
     }
 
     public async Task<Order> AddAsync(Order order)
